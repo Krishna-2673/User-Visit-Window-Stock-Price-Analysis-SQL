@@ -199,3 +199,59 @@ An analytical SQL case study connecting user visit intervals (`UserVisits`) and 
   ```
 
 - **Q8 — Gender Distribution Percentage (`employ`):** Calculate the percentage share of each `gender` in the `employ` table.
+  ```sql
+  SELECT
+      gender,
+      COUNT(*) * 100.0 / (SELECT COUNT(*) FROM employ) AS gender_percentage
+  FROM employ
+  GROUP BY gender;
+  ```
+
+### 4. Cricket Player Performance & Milestones
+
+- **Q9a — Player Match Summary (`matches` & `players`):** Return each player's name, total runs scored, matches played, count of matches scoring more than 50 runs, and a flag (`Yes`/`No`) indicating whether they scored more than 50 runs in at least one match.
+  ```sql
+  WITH player_stats AS (
+      SELECT 
+          p.name AS player_name,
+          SUM(m.runs_scored) AS total_runs,
+          COUNT(m.match_id) AS matches_played,
+          SUM(CASE WHEN m.runs_scored > 50 THEN 1 ELSE 0 END) AS matches_with_50_or_more
+      FROM matches m
+      INNER JOIN players p ON m.player_id = p.id
+      GROUP BY p.name
+  )
+  SELECT 
+      player_name,
+      total_runs,
+      matches_played,
+      matches_with_50_or_more,
+      CASE 
+          WHEN matches_with_50_or_more > 0 THEN 'Yes'
+          ELSE 'No'
+      END AS scored_more_than_50_in_any_match
+  FROM player_stats;
+  ```
+
+- **Q9b — Players With Two-Plus 50+ Scores and Zero Ducks (`matches` & `players`):** Return the names and total runs of players who scored more than 50 runs in at least 2 matches and recorded zero ducks (`runs_scored = 0`).
+  ```sql
+  WITH cte AS (
+      SELECT name,
+      SUM(runs_scored) AS total_runs,
+      COUNT(CASE WHEN runs_scored > 50 THEN 1 END) AS fifty_plus_count,
+      COUNT(CASE WHEN runs_scored = 0 THEN 1 END) AS total_duck
+      FROM matches AS t1
+      INNER JOIN players AS t2
+      ON t1.player_id = t2.id
+      GROUP BY name
+  )
+  SELECT name, total_runs
+  FROM cte
+  WHERE fifty_plus_count >= 2 AND total_duck = 0;
+  ```
+
+---
+
+## 📋 Conclusion
+
+This SQL project combines **User Visit Window Stock Price Analysis** with applied queries across payments, healthcare risk tiers, delivery delays, compensation, workforce demographics, and player statistics. Using CTEs, window functions, and conditional aggregation turns raw relational tables into clear operational and analytical outputs.
